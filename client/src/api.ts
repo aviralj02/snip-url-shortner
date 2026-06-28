@@ -1,15 +1,19 @@
-// Base URL of the Go backend. Short links resolve here (the backend issues the
-// redirect), so we also use it to build clickable short URLs.
 export const API_BASE =
   import.meta.env.VITE_API_BASE ?? 'http://localhost:8080'
 
 export interface ShortURL {
   id: number
+  user_id: number
   original: string
   short: string
   clicks: number
   created_at: string
   updated_at: string
+}
+
+export interface User {
+  id: number
+  email: string
 }
 
 interface ApiResponse<T> {
@@ -18,13 +22,13 @@ interface ApiResponse<T> {
   error?: string
 }
 
+// All API calls use relative paths — Vite proxies /api to the Go backend.
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(path, {
     headers: { 'Content-Type': 'application/json' },
     ...init,
   })
 
-  // 204 No Content (e.g. delete) has no body to parse.
   if (res.status === 204) return undefined as T
 
   const body = (await res.json()) as ApiResponse<T>
@@ -32,6 +36,27 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(body.error || `Request failed (${res.status})`)
   }
   return body.data as T
+}
+
+export const authApi = {
+  register: (email: string, password: string) =>
+    request<User>('/api/v1/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+
+  login: (email: string, password: string) =>
+    request<User>('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+
+  // Cookie cleared server-side; response is 204.
+  logout: () => request<void>('/api/v1/auth/logout', { method: 'POST' }),
+
+  // Called on mount to restore the session from the existing cookie.
+  // Returns null (throws) if no valid session exists.
+  me: () => request<User>('/api/v1/auth/me'),
 }
 
 export const api = {
