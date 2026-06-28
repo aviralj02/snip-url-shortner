@@ -33,14 +33,22 @@ func main() {
 		log.Fatal("failed to connect to database", zap.Error(err))
 	}
 
+	// Auth
+	userRepo := repositories.NewUserRepository(db)
+	authSvc := services.NewAuthService(userRepo, cfg.JWTSecret)
+	authCtrl := controllers.NewAuthController(authSvc, cfg.CookieSecure)
+
+	// URLs
 	urlRepo := repositories.NewURLRepository(db)
 	urlSvc := services.NewURLService(urlRepo)
 	urlCtrl := controllers.NewURLController(urlSvc)
 
 	srv := server.New(server.Params{
-		Config:        cfg,
-		Log:           log,
-		URLController: urlCtrl,
+		Config:         cfg,
+		Log:            log,
+		AuthService:    authSvc,
+		AuthController: authCtrl,
+		URLController:  urlCtrl,
 	})
 
 	quit := make(chan os.Signal, 1)

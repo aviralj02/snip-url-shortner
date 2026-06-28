@@ -7,6 +7,7 @@ import (
 	"url-shortner/internal/controllers"
 	"url-shortner/internal/middleware"
 	"url-shortner/internal/routes"
+	"url-shortner/internal/services"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -18,9 +19,11 @@ type Server struct {
 }
 
 type Params struct {
-	Config        *config.Config
-	Log           *zap.Logger
-	URLController *controllers.URLController
+	Config         *config.Config
+	Log            *zap.Logger
+	AuthService    *services.AuthService
+	AuthController *controllers.AuthController
+	URLController  *controllers.URLController
 }
 
 func New(p Params) *Server {
@@ -33,7 +36,11 @@ func New(p Params) *Server {
 	router.Use(middleware.Logger(p.Log))
 	router.Use(middleware.CORS())
 
-	routes.Register(router, routes.Params{URLController: p.URLController})
+	routes.Register(router, routes.Params{
+		AuthController: p.AuthController,
+		URLController:  p.URLController,
+		AuthMiddleware: middleware.Auth(p.AuthService),
+	})
 
 	return &Server{
 		http: &http.Server{

@@ -1,10 +1,12 @@
 package controllers
 
 import (
+	"errors"
 	"url-shortner/internal/services"
 	"url-shortner/pkg/response"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type URLController struct {
@@ -26,7 +28,8 @@ func (ctrl *URLController) Shorten(c *gin.Context) {
 		return
 	}
 
-	url, err := ctrl.service.Shorten(req.URL)
+	userID := c.GetUint("userID")
+	url, err := ctrl.service.Shorten(req.URL, userID)
 	if err != nil {
 		response.InternalError(c, err)
 		return
@@ -48,7 +51,9 @@ func (ctrl *URLController) Redirect(c *gin.Context) {
 }
 
 func (ctrl *URLController) ListAll(c *gin.Context) {
-	urls, err := ctrl.service.ListAll()
+	userID := c.GetUint("userID")
+
+	urls, err := ctrl.service.ListByUser(userID)
 	if err != nil {
 		response.InternalError(c, err)
 		return
@@ -59,8 +64,14 @@ func (ctrl *URLController) ListAll(c *gin.Context) {
 
 func (ctrl *URLController) Delete(c *gin.Context) {
 	short := c.Param("short")
+	userID := c.GetUint("userID")
 
-	if err := ctrl.service.Delete(short); err != nil {
+	err := ctrl.service.Delete(short, userID)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		response.NotFound(c, "short URL not found")
+		return
+	}
+	if err != nil {
 		response.InternalError(c, err)
 		return
 	}

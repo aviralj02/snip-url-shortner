@@ -12,6 +12,8 @@ import (
 const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 const shortLen = 7
 
+// maxAttempts caps how many times we regenerate a short code when we hit a
+// collision on the unique index before giving up.
 const maxAttempts = 5
 
 type URLService struct {
@@ -22,13 +24,13 @@ func NewURLService(repo *repositories.URLRepository) *URLService {
 	return &URLService{repo: repo}
 }
 
-func (s *URLService) Shorten(original string) (*models.URL, error) {
+func (s *URLService) Shorten(original string, userID uint) (*models.URL, error) {
 	if original == "" {
 		return nil, errors.New("original URL is required")
 	}
 
 	for range maxAttempts {
-		url := &models.URL{Original: original, Short: randomString(shortLen)}
+		url := &models.URL{Original: original, Short: randomString(shortLen), UserID: userID}
 
 		err := s.repo.Create(url)
 		if err == nil {
@@ -52,12 +54,12 @@ func (s *URLService) Resolve(short string) (*models.URL, error) {
 	return url, nil
 }
 
-func (s *URLService) ListAll() ([]models.URL, error) {
-	return s.repo.FindAll()
+func (s *URLService) ListByUser(userID uint) ([]models.URL, error) {
+	return s.repo.FindByUserID(userID)
 }
 
-func (s *URLService) Delete(short string) error {
-	return s.repo.Delete(short)
+func (s *URLService) Delete(short string, userID uint) error {
+	return s.repo.Delete(short, userID)
 }
 
 func randomString(n int) string {

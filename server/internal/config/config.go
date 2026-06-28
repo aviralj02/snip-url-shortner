@@ -8,9 +8,11 @@ import (
 )
 
 type Config struct {
-	AppEnv  string
-	AppPort string
-	DB      DBConfig
+	AppEnv       string
+	AppPort      string
+	JWTSecret    string
+	CookieSecure bool
+	DB           DBConfig
 }
 
 type DBConfig struct {
@@ -32,9 +34,12 @@ func (d DBConfig) DSN() string {
 func New() *Config {
 	_ = godotenv.Load()
 
+	appEnv := getEnv("APP_ENV", "development")
 	return &Config{
-		AppEnv:  getEnv("APP_ENV", "development"),
-		AppPort: getEnv("APP_PORT", "8080"),
+		AppEnv:       appEnv,
+		AppPort:      getEnv("APP_PORT", "8080"),
+		JWTSecret:    getEnv("JWT_SECRET", "change-me-in-production"),
+		CookieSecure: appEnv == "production",
 		DB: DBConfig{
 			Host:     getEnv("DB_HOST", "localhost"),
 			Port:     getEnv("DB_PORT", "5432"),

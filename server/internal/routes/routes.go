@@ -8,7 +8,9 @@ import (
 )
 
 type Params struct {
-	URLController *controllers.URLController
+	AuthController *controllers.AuthController
+	URLController  *controllers.URLController
+	AuthMiddleware gin.HandlerFunc
 }
 
 func Register(router *gin.Engine, p Params) {
@@ -16,17 +18,10 @@ func Register(router *gin.Engine, p Params) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
 
-	// redirect shortcodes at the root
+	// Public redirect — no auth needed, anyone can follow a short link.
 	router.GET("/:short", p.URLController.Redirect)
 
 	api := router.Group("/api/v1")
-	registerURLRoutes(api, p.URLController)
-}
-
-func registerURLRoutes(rg *gin.RouterGroup, ctrl *controllers.URLController) {
-	urls := rg.Group("/urls")
-
-	urls.POST("", ctrl.Shorten)
-	urls.GET("", ctrl.ListAll)
-	urls.DELETE("/:short", ctrl.Delete)
+	registerAuthRoutes(api, p.AuthController, p.AuthMiddleware)
+	registerURLRoutes(api, p.URLController, p.AuthMiddleware)
 }

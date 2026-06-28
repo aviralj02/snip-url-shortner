@@ -19,7 +19,7 @@ func New(cfg *config.Config, log *zap.Logger) (*gorm.DB, error) {
 		return nil, err
 	}
 
-	if err := db.AutoMigrate(&models.URL{}); err != nil {
+	if err := db.AutoMigrate(&models.User{}, &models.URL{}); err != nil {
 		return nil, err
 	}
 
